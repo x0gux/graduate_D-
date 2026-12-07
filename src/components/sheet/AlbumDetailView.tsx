@@ -6,6 +6,7 @@ import type { Memory } from "@/lib/types";
 type AlbumDetailViewProps = {
   memory: Memory | undefined;
   totalCount: number;
+  detailIndex: number;
   onChange: (nextIndex: number) => void;
   likedByMe: boolean;
   likeCount: number;
@@ -129,6 +130,7 @@ const CaptionBox = styled.div`
 export function AlbumDetailView({
   memory,
   totalCount,
+  detailIndex,
   onChange,
   likedByMe,
   likeCount,
@@ -137,7 +139,7 @@ export function AlbumDetailView({
   if (!memory) return null;
 
   const goTo = (offset: number) => {
-    const next = (offset + totalCount) % totalCount;
+    const next = ((detailIndex + offset) % totalCount + totalCount) % totalCount;
     onChange(next);
   };
 

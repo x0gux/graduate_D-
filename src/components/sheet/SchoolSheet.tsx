@@ -86,11 +86,11 @@ export function SchoolSheet({
   const { toggleLike } = useData();
   const { showToast } = useToast();
   const canUpload = Boolean(user);
-  const currentMemory = memories[detailIndex];
+  const currentMemory = detailIndex >= 0 && detailIndex < memories.length ? memories[detailIndex] : undefined;
 
   const showAlbum = mode === "album";
   const showUpload = mode === "upload";
-  const showDetail = mode === "detail";
+  const showDetail = mode === "detail" && !!currentMemory;
 
   return (
     <SheetSection
@@ -129,6 +129,7 @@ export function SchoolSheet({
           <AlbumDetailView
             memory={currentMemory}
             totalCount={memories.length}
+            detailIndex={detailIndex}
             onChange={onChangeDetail}
             likedByMe={currentMemory?.likedByMe ?? false}
             likeCount={currentMemory?.likeCount ?? 0}

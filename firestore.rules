@@ -45,6 +45,7 @@ service cloud.firestore {
           && isNumber(d.lng, 124.0, 132.0)    // 대한민국 경도 범위
           && d.isOpen is bool
           && d.showOnMap is bool
+          && d.createdAt is timestamp
           && isNumber(d.collectRate, 0, 100)
           && isNumber(d.collected, 0, 100000)
           && isNumber(d.total, 0, 100000)
