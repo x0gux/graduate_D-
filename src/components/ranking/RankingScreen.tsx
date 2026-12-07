@@ -11,10 +11,26 @@ import { RankingPodium } from "./RankingPodium";
 const Screen = styled.main`
   position: absolute;
   inset: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding-bottom: 118px;
+  overflow: hidden;
   background: ${({ theme }) => theme.colors.bg};
+`;
+
+const FixedTop = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+`;
+
+const ScrollList = styled.div`
+  position: absolute;
+  top: 360px;
+  right: 0;
+  bottom: 118px;
+  left: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -54,17 +70,18 @@ export function RankingScreen() {
 
   return (
     <Screen>
-      <Title>추억이 가장 잘 쌓인 학교는..</Title>
-      <Subtitle>
-        추억은 참여명분 + 하트 수 + 수집률을 계산하여 종합합니다.
-      </Subtitle>
+      <FixedTop>
+        <Title>추억이 가장 잘 쌓인 학교는..</Title>
+        <Subtitle>
+          추억은 참여명분 + 하트 수 + 수집률을 계산하여 종합합니다.
+        </Subtitle>
 
-      {loading ? null : (
-        <>
-          <RankingPodium schools={podium} />
-          <RankingList rows={rows} />
-        </>
-      )}
+        {loading ? null : <RankingPodium schools={podium} />}
+      </FixedTop>
+
+      <ScrollList>
+        {loading ? null : <RankingList rows={rows} />}
+      </ScrollList>
 
       <BottomNav />
     </Screen>
