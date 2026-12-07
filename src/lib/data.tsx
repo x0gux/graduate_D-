@@ -57,7 +57,7 @@ type DataState = {
    * 오픈 요청: schools.openRequests 를 트랜잭션으로 1 증가.
    * 목표치에 도달하면 학교가 자동으로 오픈된다.
    */
-  requestOpen: (school: School) => Promise<"sent" | "opened" | "full">;
+  requestOpen: (school: School) => Promise<"sent" | "opened" | "full" | "already">;
   /**
    * 좋아요 토글: likes/{memoryId}__{uid} 문서 생성/삭제 + memories.likeCount 동기화.
    * MY > 좋아요를 누른 사진 목록은 likes 구독으로 자동 반영된다.
@@ -289,6 +289,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         memoryCount: 0,
         openRequests: 0,
         openGoal: OPEN_REQUEST_GOAL,
+        requestedBy: [],
         createdAt: serverTimestamp(),
       });
       return reference.id;
@@ -297,13 +298,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
   );
 
   const requestOpen = useCallback(
-    async (school: School): Promise<"sent" | "opened" | "full"> => {
+    async (school: School): Promise<"sent" | "opened" | "full" | "already"> => {
+      if (!uid) throw new Error("로그인이 필요합니다");
       const ref = doc(firestore, "schools", school.id);
       return runTransaction(firestore, async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists()) throw new Error("학교를 찾을 수 없어요");
-        const current = snap.data().openRequests ?? 0;
-        // 목표치는 무조건 5로 고정 (문서 값과 무관)
+        const data = snap.data();
+        const requestedBy: string[] = data.requestedBy ?? [];
+        // 학교당 1명 1회만 요청 가능 (새로고침해도 Firestore에 기록되어 유지됨)
+        if (requestedBy.includes(uid)) return "already" as const;
+        const current = data.openRequests ?? 0;
+        // 목표치는 무조건 3으로 고정 (문서 값과 무관)
         const goal = OPEN_REQUEST_GOAL;
         if (current >= goal) return "full" as const;
 
@@ -311,12 +317,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
         // 목표치 도달 = 학교 오픈
         tx.update(
           ref,
-          next >= goal ? { openRequests: next, isOpen: true } : { openRequests: next },
+          next >= goal
+            ? {
+                openRequests: next,
+                isOpen: true,
+                requestedBy: [...requestedBy, uid],
+              }
+            : { openRequests: next, requestedBy: [...requestedBy, uid] },
         );
         return (next >= goal ? "opened" : "sent") as "opened" | "sent";
       });
     },
-    [],
+    [uid],
   );
 
   const toggleLike = useCallback(

@@ -13,6 +13,7 @@ import { SearchResults } from "@/components/home/SearchResults";
 import { SchoolSheet, type SheetMode } from "@/components/sheet/SchoolSheet";
 import { useToast } from "@/components/ToastProvider";
 import { useData } from "@/lib/data";
+import { useSession } from "@/lib/session";
 import { searchSchools } from "@/lib/search";
 import type { School } from "@/lib/types";
 import { shareSchool } from "@/lib/share";
@@ -37,6 +38,7 @@ const SrOnlyHeading = styled.h1`
 `;
 
 export default function HomePage() {
+  const { user } = useSession();
   const { schools, memories, loading, requestOpen, createSchool } = useData();
   const { showToast } = useToast();
 
@@ -120,8 +122,16 @@ export default function HomePage() {
   };
 
   const handleRequest = async (school: School) => {
+    if (!user) {
+      showToast("로그인이 필요해요");
+      return;
+    }
     try {
       const result = await requestOpen(school);
+      if (result === "already") {
+        showToast("이미 오픈 요청을 보냈어요");
+        return;
+      }
       if (result === "full") {
         showToast("이미 오픈 요청이 가득 찼어요");
         return;

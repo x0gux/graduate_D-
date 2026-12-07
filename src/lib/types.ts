@@ -12,11 +12,13 @@ export type School = {
   kind: SchoolKind;
   /** 추가 시 입력한 주소 (신규 학교만 존재) */
   address?: string;
+  /** 홈 지도에 핀을 표시하는지 (랭킹 전용 학교는 false) */
+  showOnMap: boolean;
   isOpen: boolean;
   lat: number;
   lng: number;
-  /** 홈 지도에 핀을 표시하는지 (랭킹 전용 학교는 false) */
-  showOnMap: boolean;
+  /** 이 학교에 오픈 요청을 보낸 사용자 uid 목록 (학교당 1회 제한) */
+  requestedBy?: string[];
   collectRate: number;
   collected: number;
   total: number;
