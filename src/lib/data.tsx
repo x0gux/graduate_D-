@@ -29,7 +29,7 @@ import { useToast } from "@/components/ToastProvider";
 import { firestore } from "./firebase";
 import { useSession } from "./session";
 import type { Memory, School, SchoolKind } from "./types";
-import { COLLECT_GOAL, OPEN_REQUEST_GOAL } from "./types";
+import { COLLECT_GOAL } from "./types";
 
 type DataState = {
   schools: School[];
@@ -46,18 +46,13 @@ type DataState = {
     thumb: string;
     caption: string;
   }) => Promise<void>;
-  /** 검색으로 새 학교 추가 (오픈 대기 상태로 생성, 지도에 핀 표시) */
+  /** 검색으로 새 학교 추가 (추가 즉시 오픈, 지도에 핀 표시) */
   createSchool: (input: {
     name: string;
     address: string;
     lat: number;
     lng: number;
   }) => Promise<string>;
-  /**
-   * 오픈 요청: schools.openRequests 를 트랜잭션으로 1 증가.
-   * 목표치에 도달하면 학교가 자동으로 오픈된다.
-   */
-  requestOpen: (school: School) => Promise<"sent" | "opened" | "full" | "already">;
   /**
    * 좋아요 토글: likes/{memoryId}__{uid} 문서 생성/삭제 + memories.likeCount 동기화.
    * MY > 좋아요를 누른 사진 목록은 likes 구독으로 자동 반영된다.
@@ -85,8 +80,6 @@ function toSchool(id: string, data: DocumentData): School {
     participants: data.participants ?? 0,
     hearts: data.hearts ?? 0,
     memoryCount: data.memoryCount ?? 0,
-    openRequests: data.openRequests ?? 0,
-    openGoal: data.openGoal ?? null,
   };
 }
 
@@ -272,14 +265,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
           ? "중학교"
           : "고등학교";
 
-      // 새 학교는 오픈 대기 상태(0/20)로 생성되고 지도에 핀이 표시된다
+      // 학교 추가 즉시 오픈(사진 기여 가능) 상태로 생성
       const reference = await addDoc(collection(firestore, "schools"), {
         name: trimmedName,
         address: address.trim(),
         kind,
         lat,
         lng,
-        isOpen: false,
+        isOpen: true,
         showOnMap: true,
         collectRate: 0,
         collected: 0,
@@ -287,48 +280,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         participants: 0,
         hearts: 0,
         memoryCount: 0,
-        openRequests: 0,
-        openGoal: OPEN_REQUEST_GOAL,
-        requestedBy: [],
         createdAt: serverTimestamp(),
       });
       return reference.id;
     },
     [],
-  );
-
-  const requestOpen = useCallback(
-    async (school: School): Promise<"sent" | "opened" | "full" | "already"> => {
-      if (!uid) throw new Error("로그인이 필요합니다");
-      const ref = doc(firestore, "schools", school.id);
-      return runTransaction(firestore, async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists()) throw new Error("학교를 찾을 수 없어요");
-        const data = snap.data();
-        const requestedBy: string[] = data.requestedBy ?? [];
-        // 학교당 1명 1회만 요청 가능 (새로고침해도 Firestore에 기록되어 유지됨)
-        if (requestedBy.includes(uid)) return "already" as const;
-        const current = data.openRequests ?? 0;
-        // 목표치는 무조건 3으로 고정 (문서 값과 무관)
-        const goal = OPEN_REQUEST_GOAL;
-        if (current >= goal) return "full" as const;
-
-        const next = current + 1;
-        // 목표치 도달 = 학교 오픈
-        tx.update(
-          ref,
-          next >= goal
-            ? {
-                openRequests: next,
-                isOpen: true,
-                requestedBy: [...requestedBy, uid],
-              }
-            : { openRequests: next, requestedBy: [...requestedBy, uid] },
-        );
-        return (next >= goal ? "opened" : "sent") as "opened" | "sent";
-      });
-    },
-    [uid],
   );
 
   const toggleLike = useCallback(
@@ -367,7 +323,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       loading: schoolDocs === null || memoryDocs === null,
       addMemory,
       createSchool,
-      requestOpen,
       toggleLike,
     }),
     [
@@ -380,7 +335,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       memoryDocs,
       addMemory,
       createSchool,
-      requestOpen,
       toggleLike,
     ],
   );

@@ -32,8 +32,7 @@ service cloud.firestore {
       allow update: if isValidSchool(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['isOpen', 'collectRate', 'collected', 'total',
-                       'participants', 'hearts', 'memoryCount', 'openRequests',
-                       'requestedBy']);
+                       'participants', 'hearts', 'memoryCount']);
 
       // 전체 초기화(목데이터 정리)용 — TODO(auth): 관리자만 (커스텀 클레임 admin == true)
       allow delete: if true;
@@ -51,10 +50,7 @@ service cloud.firestore {
           && isNumber(d.total, 0, 100000)
           && isNumber(d.participants, 0, 1000000)
           && isNumber(d.hearts, 0, 1000000)
-          && isNumber(d.memoryCount, 0, 1000000)
-          && isNumber(d.openRequests, 0, 100000)
-          && (!('openGoal' in d) || d.openGoal == null || isNumber(d.openGoal, 1, 100000))
-          && (!('requestedBy' in d) || d.requestedBy is list);
+          && isNumber(d.memoryCount, 0, 1000000);
       }
     }
 

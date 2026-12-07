@@ -4,7 +4,7 @@ import styled from "styled-components";
 import { useToast } from "@/components/ToastProvider";
 import { useData } from "@/lib/data";
 import { useSession } from "@/lib/session";
-import { OPEN_REQUEST_GOAL, type Memory, type School } from "@/lib/types";
+import type { Memory, School } from "@/lib/types";
 import { AlbumDetailView } from "./AlbumDetailView";
 import { AlbumGrid } from "./AlbumGrid";
 import { LoginPromptOverlay } from "./LoginPromptOverlay";
@@ -71,21 +71,6 @@ const SheetBody = styled.div<{ $detail?: boolean }>`
   }
 `;
 
-/** 오픈 전 안내 배너 — 요청이 3명이 채워지면 사진첩(앨범 보기)이 열린다 */
-const OpenRequestBanner = styled.p`
-  margin: 8px 5.1% 0;
-  color: ${({ theme }) => theme.colors.muted2};
-  font-family: ${({ theme }) => theme.fonts.body};
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  text-align: center;
-`;
-
-const BannerAccent = styled.span`
-  color: ${({ theme }) => theme.colors.accent};
-`;
-
 export function SchoolSheet({
   school,
   mode,
@@ -103,11 +88,9 @@ export function SchoolSheet({
   const canUpload = Boolean(user);
   const currentMemory = memories[detailIndex];
 
-  // 오픈 전: 기여 전용 뷰 (앨범 그리드는 3명 요청이 채워져 사진첩이 열리면 공개)
-  const isLocked = !school.isOpen;
-  const showAlbum = !isLocked && mode === "album";
-  const showUpload = isLocked || mode === "upload";
-  const showDetail = !isLocked && mode === "detail";
+  const showAlbum = mode === "album";
+  const showUpload = mode === "upload";
+  const showDetail = mode === "detail";
 
   return (
     <SheetSection
@@ -122,14 +105,6 @@ export function SchoolSheet({
         showAddButton={showAlbum}
         onAdd={onOpenUpload}
       />
-
-      {isLocked ? (
-        <OpenRequestBanner>
-          오픈 요청 <BannerAccent>{school.openRequests}/{OPEN_REQUEST_GOAL}</BannerAccent>
-          {" · "}
-          {OPEN_REQUEST_GOAL}명이 모이면 사진첩이 열려요
-        </OpenRequestBanner>
-      ) : null}
 
       {showAlbum ? (
         <SheetBody>

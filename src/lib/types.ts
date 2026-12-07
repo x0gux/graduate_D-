@@ -1,8 +1,5 @@
 export type SchoolKind = "고등학교" | "중학교" | "초등학교";
 
-/** 학교 오픈 요청 목표 — 무조건 3으로 고정 */
-export const OPEN_REQUEST_GOAL = 3;
-
 /** 수집률 분모 — 학교당 수집 목표 100장으로 고정 */
 export const COLLECT_GOAL = 100;
 
@@ -14,11 +11,10 @@ export type School = {
   address?: string;
   /** 홈 지도에 핀을 표시하는지 (랭킹 전용 학교는 false) */
   showOnMap: boolean;
+  /** 학교 추가 즉시 오픈되므로 항상 true */
   isOpen: boolean;
   lat: number;
   lng: number;
-  /** 이 학교에 오픈 요청을 보낸 사용자 uid 목록 (학교당 1회 제한) */
-  requestedBy?: string[];
   collectRate: number;
   collected: number;
   total: number;
@@ -26,8 +22,6 @@ export type School = {
   hearts: number;
   /** 랭킹 지표: 쌓인 추억 수 */
   memoryCount: number;
-  openRequests: number;
-  openGoal: number | null;
 };
 
 export type Memory = {

@@ -7,13 +7,11 @@ import { ActiveSchoolCard } from "@/components/home/ActiveSchoolCard";
 import { AddSchoolModal } from "@/components/home/AddSchoolModal";
 import { HomeTopBar, type SchoolFilter } from "@/components/home/HomeTopBar";
 import type { MapAnchor } from "@/components/home/LeafletMap";
-import { LockedSchoolCard } from "@/components/home/LockedSchoolCard";
 import { MapBackground } from "@/components/home/MapBackground";
 import { SearchResults } from "@/components/home/SearchResults";
 import { SchoolSheet, type SheetMode } from "@/components/sheet/SchoolSheet";
 import { useToast } from "@/components/ToastProvider";
 import { useData } from "@/lib/data";
-import { useSession } from "@/lib/session";
 import { searchSchools } from "@/lib/search";
 import type { School } from "@/lib/types";
 import { shareSchool } from "@/lib/share";
@@ -38,8 +36,7 @@ const SrOnlyHeading = styled.h1`
 `;
 
 export default function HomePage() {
-  const { user } = useSession();
-  const { schools, memories, loading, requestOpen, createSchool } = useData();
+  const { schools, memories, loading, createSchool } = useData();
   const { showToast } = useToast();
 
   const [filter, setFilter] = useState<SchoolFilter>("전체");
@@ -121,32 +118,6 @@ export default function HomePage() {
     }
   };
 
-  const handleRequest = async (school: School) => {
-    if (!user) {
-      showToast("로그인이 필요해요");
-      return;
-    }
-    try {
-      const result = await requestOpen(school);
-      if (result === "already") {
-        showToast("이미 오픈 요청을 보냈어요");
-        return;
-      }
-      if (result === "full") {
-        showToast("이미 오픈 요청이 가득 찼어요");
-        return;
-      }
-      showToast(
-        result === "opened"
-          ? "오픈 요청이 가득 찼어요 — 학교가 열렸어요!"
-          : "오픈 요청을 보냈어요",
-      );
-    } catch (error) {
-      console.error("[gradmap/open-request]", error);
-      showToast("요청에 실패했어요 — 잠시 후 다시 시도해주세요");
-    }
-  };
-
   const handleAddSchool = async ({
     name,
     address,
@@ -181,7 +152,7 @@ export default function HomePage() {
       setAddModalOpen(false);
       setQuery("");
       setSelectedSchoolId(schoolId);
-      setMode("idle");
+      setMode("upload");
       showToast("학교가 추가되었어요");
     } catch (error) {
       console.error("[gradmap/add-school]", error);
@@ -242,15 +213,6 @@ export default function HomePage() {
           anchor={anchor}
           onOpen={() => setMode("album")}
           onShare={handleShare}
-        />
-      ) : null}
-
-      {selectedSchool && !selectedSchool.isOpen ? (
-        <LockedSchoolCard
-          school={selectedSchool}
-          anchor={anchor}
-          onRequest={handleRequest}
-          onOpenUpload={() => setMode("upload")}
         />
       ) : null}
 
