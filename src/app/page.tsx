@@ -82,6 +82,12 @@ export default function HomePage() {
     [schoolMemories],
   );
 
+  // 학교/사진 목록이 바뀔 때 detailIndex를 유효 범위 내로 클램프
+  const clampedDetailIndex = useMemo(() => {
+    if (schoolMemories.length === 0) return 0;
+    return Math.min(detailIndex, schoolMemories.length - 1);
+  }, [schoolMemories, detailIndex]);
+
   const clearSelection = () => {
     setSelectedSchoolId(null);
     setAnchor(null);
@@ -106,6 +112,7 @@ export default function HomePage() {
 
   const selectSchool = (school: School) => {
     setSelectedSchoolId(school.id);
+    setDetailIndex(0);
     setMode("idle");
   };
 
@@ -222,7 +229,7 @@ export default function HomePage() {
           mode={mode}
           memories={schoolMemories}
           loading={loading}
-          detailIndex={detailIndex}
+          detailIndex={clampedDetailIndex}
           onClose={() => setMode("idle")}
           onOpenUpload={() => setMode("upload")}
           onSelectMemory={(index) => {
