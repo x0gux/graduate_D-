@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="58" height="64" viewBox="0 0 58 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="School Pin" filter="url(#filter0_d_0_15)">
+<g clip-path="url(#clip0_0_15)">
+<path id="Vector" d="M29 10C21.8205 10 16 15.837 16 23.037C16 31.1852 29 42 29 42C29 42 42 31.1852 42 23.037C42 15.837 36.1795 10 29 10Z" fill="#FB8E3B"/>
+<path id="Vector_2" d="M29 27.7778C31.774 27.7778 34.0227 25.5226 34.0227 22.7407C34.0227 19.9589 31.774 17.7037 29 17.7037C26.226 17.7037 23.9773 19.9589 23.9773 22.7407C23.9773 25.5226 26.226 27.7778 29 27.7778Z" fill="white"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_15" x="0" y="0" width="58" height="64" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="6"/>
+<feGaussianBlur stdDeviation="8"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_15"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_15" result="shape"/>
+</filter>
+<clipPath id="clip0_0_15">
+<rect width="26" height="32" fill="white" transform="translate(16 10)"/>
+</clipPath>
+</defs>
+</svg>

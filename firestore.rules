@@ -1,0 +1,138 @@
+rules_version = '2';
+
+// 졸업까지D- Cloud Firestore 규칙
+//
+// 컬렉션 구성
+//   schools/{schoolId}          지도 핀 + 랭킹 지표 (이름, 주소, 좌표, 수집률, 하트, 오픈 요청 수)
+//   memories/{memoryId}         졸업 추억 사진 (src/thumb = Cloudinary CDN URL)
+//   likes/{memoryId}__{uid}     좋아요 기록 (MY > 좋아요를 누른 사진)
+//   userStats/{uid}             사용자 집계 (기여도 카운터)
+//   users/{userId}              자체 로그인 계정 (nickname, loginId, pwHash, schoolId)
+//
+// ⚠️ Firebase Auth(#1) 도입 전까지 쓰기는 "필드 검증"만 수행한다.
+//    Auth 도입 후 아래 TODO 위치를 request.auth 검증으로 강화할 것.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isString(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    function isNumber(v, min, max) {
+      return v is number && v >= min && v <= max;
+    }
+
+    // ───────────────────────────── 학교 (지도 핀)
+    match /schools/{schoolId} {
+      allow read: if true;
+
+      allow create: if isValidSchool(request.resource.data);
+
+      // 운영 중 변경되는 집계 필드만 수정 허용
+      allow update: if isValidSchool(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['isOpen', 'collectRate', 'collected', 'total',
+                       'participants', 'hearts', 'memoryCount', 'openRequests']);
+
+      // 전체 초기화(목데이터 정리)용 — TODO(auth): 관리자만 (커스텀 클레임 admin == true)
+      allow delete: if true;
+
+      function isValidSchool(d) {
+        return isString(d.name, 1, 60)
+          && d.kind in ['고등학교', '중학교', '초등학교']
+          && (!('address' in d) || d.address == null || isString(d.address, 1, 200))
+          && isNumber(d.lat, 33.0, 43.0)      // 대한민국 위도 범위
+          && isNumber(d.lng, 124.0, 132.0)    // 대한민국 경도 범위
+          && d.isOpen is bool
+          && d.showOnMap is bool
+          && isNumber(d.collectRate, 0, 100)
+          && isNumber(d.collected, 0, 100000)
+          && isNumber(d.total, 0, 100000)
+          && isNumber(d.participants, 0, 1000000)
+          && isNumber(d.hearts, 0, 1000000)
+          && isNumber(d.memoryCount, 0, 1000000)
+          && isNumber(d.openRequests, 0, 100000)
+          && (!('openGoal' in d) || d.openGoal == null || isNumber(d.openGoal, 1, 100000));
+      }
+    }
+
+    // ───────────────────────────── 추억 (사진)
+    match /memories/{memoryId} {
+      allow read: if true;
+
+      allow create: if isString(request.resource.data.schoolId, 1, 100)
+        && isString(request.resource.data.src, 1, 500)  // Cloudinary CDN URL
+        && (!('thumb' in request.resource.data) || isString(request.resource.data.thumb, 1, 500))  // 그리드 썸네일 URL
+        && isString(request.resource.data.caption, 0, 120)
+        && isString(request.resource.data.contributor, 1, 30)
+        && isString(request.resource.data.posterUid, 1, 100)
+        && request.resource.data.likeCount == 0
+        && request.resource.data.createdAt is timestamp
+        && exists(/databases/$(database)/documents/schools/$(request.resource.data.schoolId));
+
+      // 좋아요 토글 시 likeCount 만 변경 가능
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['likeCount'])
+        && isNumber(request.resource.data.likeCount, 0, 1000000);
+
+      // 전체 초기화용 — TODO(auth): 작성자 본인만 (request.auth.uid == resource.data.posterUid)
+      allow delete: if true;
+    }
+
+    // ───────────────────────────── 좋아요 기록
+    // 문서 ID: {memoryId}__{uid}
+    match /likes/{likeId} {
+      allow read: if true;
+
+      allow create: if isString(request.resource.data.memoryId, 1, 150)
+        && isString(request.resource.data.uid, 1, 100)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.uid == likeId.split('__')[1]
+        && exists(/databases/$(database)/documents/memories/$(request.resource.data.memoryId));
+
+      allow delete: if true; // 좋아요 취소. TODO(auth): request.auth.uid == resource.data.uid
+    }
+
+    // ───────────────────────────── 사용자 집계 (기여도)
+    match /userStats/{uid} {
+      allow read: if true;
+
+      // contribution 은 increment()로만 변경되며 음수가 될 수 없다
+      // TODO(auth): uid 문서는 본인만 생성 가능 (request.auth.uid == uid)
+      allow create: if isNumber(request.resource.data.contribution, 0, 1000000);
+
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['contribution'])
+        && isNumber(request.resource.data.contribution, 0, 1000000);
+
+      // 전체 초기화용 — TODO(auth): 본인 또는 관리자만
+      allow delete: if true;
+    }
+
+    // ───────────────────────────── 계정 (자체 로그인)
+    match /users/{userId} {
+      // 로그인 조회용 — TODO(auth): pwHash 노출을 막으려면 서버 라우트로 이관
+      allow read: if true;
+
+      allow create: if isString(request.resource.data.nickname, 1, 30)
+        && isString(request.resource.data.loginId, 3, 30)
+        && isString(request.resource.data.pwHash, 32, 128)
+        && (!('schoolId' in request.resource.data)
+            || request.resource.data.schoolId == null
+            || isString(request.resource.data.schoolId, 1, 100));
+
+      // 기여로 소속 학교가 지정될 때만 변경
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['schoolId'])
+        && isString(request.resource.data.schoolId, 1, 100);
+
+      // 전체 초기화용 — TODO(auth): 본인만 (request.auth.uid == userId)
+      allow delete: if true;
+    }
+
+    // ───────────────────────────── 기타 전부 거부
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
