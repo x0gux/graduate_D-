@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import styled from "styled-components";
 import { useToast } from "@/components/ToastProvider";
 import { useData } from "@/lib/data";
@@ -8,6 +9,7 @@ import type { Memory, School } from "@/lib/types";
 import { AlbumDetailView } from "./AlbumDetailView";
 import { AlbumGrid } from "./AlbumGrid";
 import { LoginPromptOverlay } from "./LoginPromptOverlay";
+import { ReportSheet } from "./ReportSheet";
 import { SheetHeader } from "./SheetHeader";
 import { UploadView } from "./UploadView";
 
@@ -85,6 +87,7 @@ export function SchoolSheet({
   const { user } = useSession();
   const { toggleLike } = useData();
   const { showToast } = useToast();
+  const [reportOpen, setReportOpen] = useState(false);
   const canUpload = Boolean(user);
   const currentMemory = detailIndex >= 0 && detailIndex < memories.length ? memories[detailIndex] : undefined;
 
@@ -144,11 +147,27 @@ export function SchoolSheet({
                 showToast("좋아요에 실패했어요 — 잠시 후 다시 시도해주세요");
               });
             }}
+            onReport={() => {
+              if (!currentMemory) return;
+              if (!user) {
+                showToast("로그인이 필요해요");
+                return;
+              }
+              setReportOpen(true);
+            }}
           />
         </SheetBody>
       ) : null}
 
       {showUpload && !canUpload ? <LoginPromptOverlay /> : null}
+
+      {reportOpen && currentMemory ? (
+        <ReportSheet
+          memory={currentMemory}
+          school={school}
+          onClose={() => setReportOpen(false)}
+        />
+      ) : null}
     </SheetSection>
   );
 }

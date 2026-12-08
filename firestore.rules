@@ -7,7 +7,8 @@ rules_version = '2';
 //   memories/{memoryId}         졸업 추억 사진 (src/thumb = Cloudinary CDN URL)
 //   likes/{memoryId}__{uid}     좋아요 기록 (MY > 좋아요를 누른 사진)
 //   userStats/{uid}             사용자 집계 (기여도 카운터)
-//   users/{userId}              자체 로그인 계정 (nickname, loginId, pwHash, schoolId)
+//   users/{userId}              자체 로그인 계정 (nickname, loginId, pwHash, schoolId, role)
+//   reports/{memoryId}__{uid}   사진 신고 내역 (관리자 페이지에서 조회·처리)
 //
 // ⚠️ Firebase Auth(#1) 도입 전까지 쓰기는 "필드 검증"만 수행한다.
 //    Auth 도입 후 아래 TODO 위치를 request.auth 검증으로 강화할 것.
@@ -118,7 +119,9 @@ service cloud.firestore {
         && isString(request.resource.data.pwHash, 32, 128)
         && (!('schoolId' in request.resource.data)
             || request.resource.data.schoolId == null
-            || isString(request.resource.data.schoolId, 1, 100));
+            || isString(request.resource.data.schoolId, 1, 100))
+        && (!('role' in request.resource.data)
+            || request.resource.data.role in ['admin', 'user']);
 
       // 기여로 소속 학교가 지정될 때만 변경
       allow update: if request.resource.data.diff(resource.data).affectedKeys()
@@ -126,6 +129,44 @@ service cloud.firestore {
         && isString(request.resource.data.schoolId, 1, 100);
 
       // 전체 초기화용 — TODO(auth): 본인만 (request.auth.uid == userId)
+      allow delete: if true;
+    }
+
+    // ───────────────────────────── 사진 신고
+    // 문서 ID: {memoryId}__{uid} — 한 명당 한 사진 1회만 신고
+    match /reports/{reportId} {
+      // 관리자 페이지 조회용 — TODO(auth): 관리자만 (커스텀 클레임 admin == true)
+      allow read: if true;
+
+      allow create: if isString(request.resource.data.memoryId, 1, 150)
+        && isString(request.resource.data.memorySrc, 1, 500)
+        && isString(request.resource.data.memoryCaption, 0, 200)
+        && isString(request.resource.data.memoryContributor, 0, 30)
+        && isString(request.resource.data.memoryPosterUid, 1, 100)
+        && isString(request.resource.data.schoolId, 1, 100)
+        && isString(request.resource.data.schoolName, 1, 60)
+        && request.resource.data.reason in ['부적절한 사진이에요',
+                                           '개인정보(얼굴 등)가 노출돼요',
+                                           '저작권을 침해했어요',
+                                           '스팸·홍보예요',
+                                           '기타']
+        && isString(request.resource.data.detail, 0, 300)
+        && isString(request.resource.data.uid, 1, 100)
+        && isString(request.resource.data.reporterNickname, 1, 30)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.handledAction == null
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.uid == reportId.split('__')[1];
+
+      // 관리자의 신고 처리(사진 삭제/무시) 시 상태 필드만 변경
+      // TODO(auth): 관리자만 (커스텀 클레임 admin == true)
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'handledAction', 'handledAt'])
+        && request.resource.data.status in ['pending', 'resolved']
+        && request.resource.data.handledAction in ['removed', 'dismissed', null]
+        && request.resource.data.handledAt is timestamp;
+
+      // 신고 기록 삭제 — TODO(auth): 관리자만
       allow delete: if true;
     }
 

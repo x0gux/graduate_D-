@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
 import { BottomNav } from "@/components/BottomNav";
@@ -63,6 +64,29 @@ const InlineLink = styled.button`
   letter-spacing: inherit;
 `;
 
+const LegalLinks = styled.div`
+  margin-top: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+`;
+
+const LegalLink = styled(Link)`
+  color: ${({ theme }) => theme.colors.muted3};
+  font-family: ${({ theme }) => theme.fonts.body};
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+`;
+
+const Dot = styled.span`
+  color: ${({ theme }) => theme.colors.muted3};
+  font-size: 10px;
+`;
+
 export function AuthScreen() {
   const [mode, setMode] = useState<AuthMode>("login");
 
@@ -96,6 +120,12 @@ export function AuthScreen() {
         ) : (
           <SignupForm />
         )}
+
+        <LegalLinks>
+          <LegalLink href="/terms">이용약관</LegalLink>
+          <Dot aria-hidden="true">|</Dot>
+          <LegalLink href="/privacy">개인정보처리방침</LegalLink>
+        </LegalLinks>
       </ScrollArea>
       <BottomNav />
     </Screen>

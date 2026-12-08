@@ -11,6 +11,7 @@ type AlbumDetailViewProps = {
   likedByMe: boolean;
   likeCount: number;
   onToggleLike: () => void;
+  onReport: () => void;
 };
 
 const PhotoBox = styled.div`
@@ -88,6 +89,47 @@ const LikeButton = styled.button<{ $liked: boolean }>`
   }
 `;
 
+const ReportButton = styled.button`
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: transform 120ms ease;
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  svg path {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.9);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+`;
+
+const ReportLabel = styled.span`
+  color: rgba(255, 255, 255, 0.9);
+  font-family: ${({ theme }) => theme.fonts.body};
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+`;
+
 const LikeCount = styled.span`
   color: rgba(255, 255, 255, 0.95);
   font-family: ${({ theme }) => theme.fonts.body};
@@ -135,6 +177,7 @@ export function AlbumDetailView({
   likedByMe,
   likeCount,
   onToggleLike,
+  onReport,
 }: AlbumDetailViewProps) {
   if (!memory) return null;
 
@@ -148,6 +191,17 @@ export function AlbumDetailView({
       <PhotoBox>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={memory.src} alt={memory.caption || "졸업 추억 사진"} />
+        <ReportButton
+          type="button"
+          onClick={onReport}
+          aria-label="이 사진 신고하기"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+            <path d="M4 22v-7" />
+          </svg>
+          <ReportLabel>신고</ReportLabel>
+        </ReportButton>
         <LikeButton
           type="button"
           $liked={likedByMe}

@@ -83,6 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setUser({
         nickname: data.nickname ?? "",
         schoolId: data.schoolId ?? null,
+        isAdmin: data.role === "admin",
       });
     },
     [],
@@ -112,7 +113,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       });
 
       setUid(reference.id);
-      setUser({ nickname: nickname.trim(), schoolId: null });
+      setUser({ nickname: nickname.trim(), schoolId: null, isAdmin: false });
     },
     [],
   );

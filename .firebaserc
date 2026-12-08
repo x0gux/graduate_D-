@@ -1,1 +1,5 @@
-gradle-3329b
+{
+  "projects": {
+    "default": "gradle-3329b"
+  }
+}

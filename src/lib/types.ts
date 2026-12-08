@@ -43,6 +43,52 @@ export type Memory = {
 export type SessionUser = {
   nickname: string;
   schoolId: string | null;
+  /** users/{uid}.role === "admin" — 관리자 페이지 접근 권한 */
+  isAdmin: boolean;
+};
+
+/** 사진 신고 처리 상태 */
+export type ReportStatus = "pending" | "resolved";
+
+/** 사진 신고 처리 결과 (관리자가 내린 조치) */
+export type ReportAction = "removed" | "dismissed";
+
+/** 사진 신고 사유 — 신고 시트에서 선택하는 값 */
+export const REPORT_REASONS = [
+  "부적절한 사진이에요",
+  "개인정보(얼굴 등)가 노출돼요",
+  "저작권을 침해했어요",
+  "스팸·홍보예요",
+  "기타",
+] as const;
+
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/**
+ * 사진 신고 (reports/{memoryId}__{uid})
+ * 관리자 페이지(/admin)에서 신고내역을 조회·처리한다.
+ */
+export type Report = {
+  id: string;
+  /** 신고 대상 사진 (memories 문서 ID) */
+  memoryId: string;
+  /** 목록에서 바로 보여주기 위해 신고 시점에 복사해 둔 사진 정보 */
+  memorySrc: string;
+  memoryCaption: string;
+  memoryContributor: string;
+  memoryPosterUid: string;
+  schoolId: string;
+  schoolName: string;
+  reason: string;
+  detail: string;
+  /** 신고자 */
+  uid: string;
+  reporterNickname: string;
+  status: ReportStatus;
+  /** 처리 완료 시 관리자가 내린 조치 */
+  handledAction: ReportAction | null;
+  createdAt: Date | null;
+  handledAt: Date | null;
 };
 
 /** 1000 이상 숫자를 Figma 표기(1.2K)처럼 포맷한다 */

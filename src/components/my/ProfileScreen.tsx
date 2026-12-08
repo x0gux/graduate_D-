@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import styled from "styled-components";
 import { BottomNav } from "@/components/BottomNav";
 import { useData } from "@/lib/data";
@@ -80,6 +81,33 @@ const Divider = styled.hr`
   background: ${({ theme }) => theme.colors.line};
 `;
 
+const SettingsSection = styled.nav`
+  margin: 26px 16px 0;
+  display: flex;
+  flex-direction: column;
+`;
+
+const SettingsRow = styled(Link)<{ $accent?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.line};
+  color: ${({ theme, $accent }) =>
+    $accent ? theme.colors.accent : theme.colors.text70};
+  font-family: ${({ theme }) => theme.fonts.body};
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+
+  img {
+    width: 14px;
+    height: 14px;
+    transform: rotate(-90deg);
+    opacity: 0.55;
+  }
+`;
+
 export function ProfileScreen() {
   const { user } = useSession();
   const { schools, likedMemories, postedMemories, contribution } = useData();
@@ -90,6 +118,46 @@ export function ProfileScreen() {
   );
 
   if (!user) return null;
+
+  const settingsSection = (
+    <SettingsSection aria-label="설정">
+      {user.isAdmin ? (
+        <SettingsRow href="/admin" $accent>
+          관리자 페이지
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/icon-chevron.svg" alt="" />
+        </SettingsRow>
+      ) : null}
+      <SettingsRow href="/terms">
+        이용약관
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/assets/icon-chevron.svg" alt="" />
+      </SettingsRow>
+      <SettingsRow href="/privacy">
+        개인정보처리방침
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/assets/icon-chevron.svg" alt="" />
+      </SettingsRow>
+    </SettingsSection>
+  );
+
+  // 관리자 계정은 좋아요/게시한 사진 대신 관리자 바로가기만 노출
+  if (user.isAdmin) {
+    return (
+      <Screen>
+        <ScrollArea>
+          <Header>
+            <Nickname>
+              <NicknameAccent>{user.nickname}</NicknameAccent>
+              <span> 님</span>
+            </Nickname>
+          </Header>
+          {settingsSection}
+        </ScrollArea>
+        <BottomNav />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -125,6 +193,8 @@ export function ProfileScreen() {
           memories={postedMemories}
           emptyText="아직 게시한 사진이 없어요"
         />
+
+        {settingsSection}
       </ScrollArea>
       <BottomNav />
     </Screen>
