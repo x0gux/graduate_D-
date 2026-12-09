@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import styled from "styled-components";
+import { containsProfanity } from "@/lib/profanity";
 
 type AddSchoolModalProps = {
   /** 검색어로 미리 채워질 학교 이름 */
@@ -87,6 +88,15 @@ const Hint = styled.p`
   line-height: 1.5;
 `;
 
+const FieldError = styled.p`
+  margin-top: 4px;
+  color: ${({ theme }) => theme.colors.pink};
+  font-family: ${({ theme }) => theme.fonts.body};
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+`;
+
 const ButtonRow = styled.div`
   display: flex;
   gap: 10px;
@@ -133,30 +143,43 @@ export function AddSchoolModal({
 }: AddSchoolModalProps) {
   const [name, setName] = useState(initialName);
   const [address, setAddress] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const canSubmit =
     name.trim().length > 0 && address.trim().length > 0 && !submitting;
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+
+    // 학교 이름 욕설 검사 (데이터 레이어에서도 한 번 더 검사한다)
+    if (containsProfanity(name)) {
+      setNameError("학교 이름에 욕설을 사용할 수 없어요");
+      return;
+    }
+    setNameError(null);
+    onSubmit({ name, address });
+  };
 
   return (
     <Overlay role="dialog" aria-modal="true" aria-label="새 학교 추가">
       <Card>
         <Title>새 학교 추가</Title>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canSubmit) onSubmit({ name, address });
-          }}
-        >
+        <form onSubmit={handleSubmit}>
           <Field>
             <FieldLabel>학교 이름</FieldLabel>
             <FieldInput
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                if (nameError) setNameError(null);
+              }}
               placeholder="학교 이름을 입력해주세요"
               spellCheck={false}
               autoFocus
             />
+            {nameError ? <FieldError>{nameError}</FieldError> : null}
           </Field>
           <Field>
             <FieldLabel>주소</FieldLabel>

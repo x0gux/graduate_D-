@@ -27,6 +27,7 @@ import {
 } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { firestore } from "./firebase";
+import { containsProfanity } from "./profanity";
 import { useSession } from "./session";
 import type { Memory, School, SchoolKind } from "./types";
 import { COLLECT_GOAL } from "./types";
@@ -259,6 +260,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       lng: number;
     }) => {
       const trimmedName = name.trim();
+      // 학교 이름에 욕설이 포함되면 생성을 거부한다
+      if (containsProfanity(trimmedName)) {
+        throw new Error("학교 이름에 욕설을 사용할 수 없어요");
+      }
       const kind: SchoolKind = trimmedName.includes("초등학교")
         ? "초등학교"
         : trimmedName.includes("중학교")
